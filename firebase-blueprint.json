@@ -1,0 +1,136 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and live GPS beacon settings",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "email": { "type": "string", "description": "Google account email" },
+        "phoneNumber": { "type": "string", "description": "Registered phone number" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "FLEET_MANAGER", "ANALYST", "VIEWER"] },
+        "active": { "type": "boolean", "description": "Whether account is active" },
+        "lastLat": { "type": "number", "description": "Last known GPS latitude" },
+        "lastLng": { "type": "number", "description": "Last known GPS longitude" },
+        "lastAddress": { "type": "string", "description": "Last reverse-geocoded address" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "displayName", "email", "role", "active", "createdAt", "updatedAt"]
+    },
+    "CloudCallRecord": {
+      "title": "CloudCallRecord",
+      "description": "Encrypted and geo-tagged call record synced to Firestore",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "callerName": { "type": "string", "description": "Contact or caller display name" },
+        "phoneNumber": { "type": "string", "description": "Phone number" },
+        "callType": { "type": "string", "enum": ["INCOMING", "OUTGOING", "MISSED", "REJECTED"] },
+        "timestampMs": { "type": "integer", "description": "Call epoch timestamp in milliseconds" },
+        "durationSeconds": { "type": "integer", "description": "Call duration in seconds" },
+        "latitude": { "type": "number", "description": "Recorded GPS latitude" },
+        "longitude": { "type": "number", "description": "Recorded GPS longitude" },
+        "locationName": { "type": "string", "description": "Street/city address" },
+        "province": { "type": "string", "description": "Province or country" },
+        "operatorName": { "type": "string", "description": "Telecom operator name" },
+        "notes": { "type": "string", "description": "Optional call notes" },
+        "securityHash": { "type": "string", "description": "SHA-256 record integrity hash" },
+        "starred": { "type": "boolean", "description": "Whether call is starred" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": ["userId", "callerName", "phoneNumber", "callType", "timestampMs", "durationSeconds", "latitude", "longitude", "locationName", "province", "operatorName", "securityHash", "starred", "createdAt", "updatedAt"]
+    },
+    "TeamMember": {
+      "title": "TeamMember",
+      "description": "Organization/fleet user managed in the Web Admin Console with RBAC permissions",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner admin UID" },
+        "fullName": { "type": "string", "description": "Full name" },
+        "username": { "type": "string", "description": "Username" },
+        "email": { "type": "string", "description": "Email address" },
+        "phoneNumber": { "type": "string", "description": "Phone number for caller matching" },
+        "role": { "type": "string", "enum": ["SUPER_ADMIN", "FLEET_MANAGER", "ANALYST", "VIEWER"] },
+        "active": { "type": "boolean", "description": "Account active flag" },
+        "canExportExcel": { "type": "boolean" },
+        "canViewLiveMap": { "type": "boolean" },
+        "canManageUsers": { "type": "boolean" },
+        "canDeleteRecords": { "type": "boolean" },
+        "lastLat": { "type": "number" },
+        "lastLng": { "type": "number" },
+        "lastAddress": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "fullName", "username", "email", "phoneNumber", "role", "active", "canExportExcel", "canViewLiveMap", "canManageUsers", "canDeleteRecords", "createdAt", "updatedAt"]
+    },
+    "PeerBeacon": {
+      "title": "PeerBeacon",
+      "description": "Opt-in live GPS location beacon keyed by normalized phone number for two-way caller/receiver geolocation",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "description": "Firebase Auth UID of the phone owner" },
+        "phoneNumber": { "type": "string", "description": "Normalized digits-only phone number" },
+        "displayName": { "type": "string", "description": "Owner display name" },
+        "latitude": { "type": "number", "description": "Live GPS latitude" },
+        "longitude": { "type": "number", "description": "Live GPS longitude" },
+        "address": { "type": "string", "description": "Reverse-geocoded street/city address" },
+        "sharingEnabled": { "type": "boolean", "description": "Whether two-way live GPS sharing is enabled" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "phoneNumber", "displayName", "latitude", "longitude", "address", "sharingEnabled", "createdAt", "updatedAt"]
+    },
+    "SosAlert": {
+      "title": "SosAlert",
+      "description": "Emergency SOS alert containing live GPS and CameraX burst photo evidence sent to a trusted guardian and web console",
+      "type": "object",
+      "properties": {
+        "senderUid": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderPhone": { "type": "string" },
+        "guardianPhone": { "type": "string" },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "address": { "type": "string" },
+        "speedKmh": { "type": "number" },
+        "note": { "type": "string" },
+        "photo1B64": { "type": "string" },
+        "photo2B64": { "type": "string" },
+        "photo3B64": { "type": "string" },
+        "timestampMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderUid", "senderName", "senderPhone", "guardianPhone", "latitude", "longitude", "address", "timestampMs", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document"
+    },
+    "/users/{userId}/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CloudCallRecord" },
+      "description": "User-scoped call records with GPS geolocation"
+    },
+    "/users/{userId}/team_members/{memberId}": {
+      "schema": { "$ref": "#/entities/TeamMember" },
+      "description": "RBAC team members managed by the user in Web Admin"
+    },
+    "/users/{userId}/sos_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SosAlert" },
+      "description": "Sender archive of triggered SOS emergency alerts with burst photos"
+    },
+    "/peer_beacons/{phoneId}": {
+      "schema": { "$ref": "#/entities/PeerBeacon" },
+      "description": "Phone-keyed opt-in live GPS beacon for mutual caller/receiver location lookup"
+    },
+    "/peer_beacons/{phoneId}/inbox_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/SosAlert" },
+      "description": "Real-time SOS emergency alert inbox addressed to the owner of phoneId"
+    }
+  }
+}

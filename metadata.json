@@ -1,0 +1,6 @@
+{
+  "name": "CallGeo - Call Location & Analytics",
+  "description": "Smart caller location intelligence, call history mapping, advanced statistical analytics, encrypted database, Excel export, and web management dashboard.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

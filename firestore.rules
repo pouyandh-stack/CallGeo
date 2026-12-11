@@ -1,0 +1,268 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidPhoneId(phoneId) {
+      return phoneId is string && phoneId.size() >= 7 && phoneId.size() <= 20 && phoneId.matches('^[0-9]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        ('email_verified' in request.auth.token && request.auth.token.email_verified == true &&
+         'email' in request.auth.token && request.auth.token.email == 'pouyandh@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 30)) &&
+             data.role in ['SUPER_ADMIN', 'FLEET_MANAGER', 'ANALYST', 'VIEWER'] &&
+             data.active is bool &&
+             (!('lastLat' in data) || (data.lastLat is number && data.lastLat >= -90.0 && data.lastLat <= 90.0)) &&
+             (!('lastLng' in data) || (data.lastLng is number && data.lastLng >= -180.0 && data.lastLng <= 180.0)) &&
+             (!('lastAddress' in data) || (data.lastAddress is string && data.lastAddress.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudCallRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.callerName is string && data.callerName.size() >= 1 && data.callerName.size() <= 120 &&
+             data.phoneNumber is string && data.phoneNumber.size() >= 1 && data.phoneNumber.size() <= 40 &&
+             data.callType in ['INCOMING', 'OUTGOING', 'MISSED', 'REJECTED'] &&
+             data.timestampMs is int && data.timestampMs >= 0 &&
+             data.durationSeconds is int && data.durationSeconds >= 0 && data.durationSeconds <= 864000 &&
+             data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+             data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+             data.locationName is string && data.locationName.size() <= 300 &&
+             data.province is string && data.province.size() <= 100 &&
+             data.operatorName is string && data.operatorName.size() <= 120 &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 500)) &&
+             data.securityHash is string && data.securityHash.size() >= 8 && data.securityHash.size() <= 128 &&
+             data.starred is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTeamMember(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120 &&
+             data.username is string && data.username.size() >= 2 && data.username.size() <= 60 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+             data.phoneNumber is string && data.phoneNumber.size() >= 1 && data.phoneNumber.size() <= 40 &&
+             data.role in ['SUPER_ADMIN', 'FLEET_MANAGER', 'ANALYST', 'VIEWER'] &&
+             data.active is bool &&
+             data.canExportExcel is bool &&
+             data.canViewLiveMap is bool &&
+             data.canManageUsers is bool &&
+             data.canDeleteRecords is bool &&
+             (!('lastLat' in data) || (data.lastLat is number && data.lastLat >= -90.0 && data.lastLat <= 90.0)) &&
+             (!('lastLng' in data) || (data.lastLng is number && data.lastLng >= -180.0 && data.lastLng <= 180.0)) &&
+             (!('lastAddress' in data) || (data.lastAddress is string && data.lastAddress.size() <= 300)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPeerBeacon(data) {
+      return data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.phoneNumber is string && data.phoneNumber.size() >= 7 && data.phoneNumber.size() <= 20 && data.phoneNumber.matches('^[0-9]+$') &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+             data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+             data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+             data.address is string && data.address.size() <= 300 &&
+             data.sharingEnabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSosAlert(data) {
+      return data.senderUid is string && data.senderUid.size() >= 1 && data.senderUid.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 120 &&
+             data.senderPhone is string && data.senderPhone.size() >= 1 && data.senderPhone.size() <= 40 &&
+             data.guardianPhone is string && data.guardianPhone.size() >= 7 && data.guardianPhone.size() <= 20 &&
+             data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+             data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+             data.address is string && data.address.size() <= 300 &&
+             (!('speedKmh' in data) || (data.speedKmh is number && data.speedKmh >= 0 && data.speedKmh <= 500)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 300)) &&
+             (!('photo1B64' in data) || (data.photo1B64 is string && data.photo1B64.size() <= 250000)) &&
+             (!('photo2B64' in data) || (data.photo2B64 is string && data.photo2B64.size() <= 250000)) &&
+             (!('photo3B64' in data) || (data.photo3B64 is string && data.photo3B64.size() <= 250000)) &&
+             data.timestampMs is int && data.timestampMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == request.auth.uid &&
+                       (incoming().role == 'VIEWER' || isAdmin()) &&
+                       incoming().active == true &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'phoneNumber', 'role', 'active', 'lastLat', 'lastLng', 'lastAddress', 'createdAt', 'updatedAt']);
+
+      allow update: if isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phoneNumber', 'role', 'active', 'lastLat', 'lastLng', 'lastAddress', 'updatedAt'])) ||
+                         (isOwner(userId) && incoming().role == existing().role && incoming().active == existing().active &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'phoneNumber', 'lastLat', 'lastLng', 'lastAddress', 'updatedAt']))
+                       );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      match /calls/{callId} {
+        allow get: if isValidId(userId) && isValidId(callId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isValidId(userId) && isValidId(callId) &&
+                         isOwner(userId) &&
+                         isValidCloudCallRecord(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'callerName', 'phoneNumber', 'callType', 'timestampMs', 'durationSeconds', 'latitude', 'longitude', 'locationName', 'province', 'operatorName', 'securityHash', 'starred', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'callerName', 'phoneNumber', 'callType', 'timestampMs', 'durationSeconds', 'latitude', 'longitude', 'locationName', 'province', 'operatorName', 'notes', 'securityHash', 'starred', 'createdAt', 'updatedAt']);
+
+        allow update: if isValidId(userId) && isValidId(callId) &&
+                         (isOwner(userId) || isAdmin()) &&
+                         isValidCloudCallRecord(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['starred', 'notes', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['callerName', 'notes', 'starred', 'latitude', 'longitude', 'locationName', 'province', 'updatedAt'])
+                         );
+
+        allow delete: if isValidId(userId) && isValidId(callId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /team_members/{memberId} {
+        allow get: if isValidId(userId) && isValidId(memberId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isValidId(userId) && isValidId(memberId) &&
+                         isOwner(userId) &&
+                         isValidTeamMember(incoming()) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'fullName', 'username', 'email', 'phoneNumber', 'role', 'active', 'canExportExcel', 'canViewLiveMap', 'canManageUsers', 'canDeleteRecords', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'fullName', 'username', 'email', 'phoneNumber', 'role', 'active', 'canExportExcel', 'canViewLiveMap', 'canManageUsers', 'canDeleteRecords', 'lastLat', 'lastLng', 'lastAddress', 'createdAt', 'updatedAt']);
+
+        allow update: if isValidId(userId) && isValidId(memberId) &&
+                         (isOwner(userId) || isAdmin()) &&
+                         isValidTeamMember(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt && (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['role', 'canExportExcel', 'canViewLiveMap', 'canManageUsers', 'canDeleteRecords', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['lastLat', 'lastLng', 'lastAddress', 'updatedAt']) ||
+                           incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'phoneNumber', 'role', 'active', 'canExportExcel', 'canViewLiveMap', 'canManageUsers', 'canDeleteRecords', 'lastLat', 'lastLng', 'lastAddress', 'updatedAt'])
+                         );
+
+        allow delete: if isValidId(userId) && isValidId(memberId) && (isOwner(userId) || isAdmin());
+      }
+
+      match /sos_alerts/{alertId} {
+        allow get: if isValidId(userId) && isValidId(alertId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+        allow create: if isValidId(userId) && isValidId(alertId) &&
+                         isOwner(userId) &&
+                         isValidSosAlert(incoming()) &&
+                         incoming().senderUid == request.auth.uid &&
+                         incoming().keys().hasAll(['senderUid', 'senderName', 'senderPhone', 'guardianPhone', 'latitude', 'longitude', 'address', 'timestampMs', 'createdAt']) &&
+                         incoming().keys().hasOnly(['senderUid', 'senderName', 'senderPhone', 'guardianPhone', 'latitude', 'longitude', 'address', 'speedKmh', 'note', 'photo1B64', 'photo2B64', 'photo3B64', 'timestampMs', 'createdAt']);
+
+        allow delete: if isValidId(userId) && isValidId(alertId) && (isOwner(userId) || isAdmin());
+      }
+    }
+
+    match /peer_beacons/{phoneId} {
+      // Exact phone lookup only when signed in and beacon sharing is enabled (or owner/admin); never allow unauthenticated reads or user enumeration via list
+      allow get: if isValidPhoneId(phoneId) && isSignedIn() && (
+        resource == null ||
+        existing().ownerUid == request.auth.uid ||
+        existing().sharingEnabled == true ||
+        isAdmin()
+      );
+      allow list: if isAdmin();
+
+      allow create: if isValidPhoneId(phoneId) &&
+                       isSignedIn() &&
+                       isValidPeerBeacon(incoming()) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().phoneNumber == phoneId &&
+                       incoming().keys().hasAll(['ownerUid', 'phoneNumber', 'displayName', 'latitude', 'longitude', 'address', 'sharingEnabled', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerUid', 'phoneNumber', 'displayName', 'latitude', 'longitude', 'address', 'sharingEnabled', 'createdAt', 'updatedAt']);
+
+      allow update: if isValidPhoneId(phoneId) &&
+                       isSignedIn() &&
+                       (existing().ownerUid == request.auth.uid || isAdmin()) &&
+                       isValidPeerBeacon(incoming()) &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().phoneNumber == existing().phoneNumber &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'latitude', 'longitude', 'address', 'sharingEnabled', 'updatedAt']);
+
+      allow delete: if isValidPhoneId(phoneId) && isSignedIn() && (existing().ownerUid == request.auth.uid || isAdmin());
+
+      match /inbox_alerts/{alertId} {
+        allow get: if isValidPhoneId(phoneId) && isValidId(alertId) && isSignedIn() && (
+          isAdmin() ||
+          (exists(/databases/$(database)/documents/peer_beacons/$(phoneId)) &&
+           get(/databases/$(database)/documents/peer_beacons/$(phoneId)).data.ownerUid == request.auth.uid)
+        );
+        allow list: if isValidPhoneId(phoneId) && isSignedIn() && (
+          isAdmin() ||
+          (exists(/databases/$(database)/documents/peer_beacons/$(phoneId)) &&
+           get(/databases/$(database)/documents/peer_beacons/$(phoneId)).data.ownerUid == request.auth.uid)
+        );
+
+        allow create: if isValidPhoneId(phoneId) && isValidId(alertId) &&
+                         isSignedIn() &&
+                         exists(/databases/$(database)/documents/peer_beacons/$(phoneId)) &&
+                         isValidSosAlert(incoming()) &&
+                         incoming().senderUid == request.auth.uid &&
+                         incoming().guardianPhone == phoneId &&
+                         incoming().keys().hasAll(['senderUid', 'senderName', 'senderPhone', 'guardianPhone', 'latitude', 'longitude', 'address', 'timestampMs', 'createdAt']) &&
+                         incoming().keys().hasOnly(['senderUid', 'senderName', 'senderPhone', 'guardianPhone', 'latitude', 'longitude', 'address', 'speedKmh', 'note', 'photo1B64', 'photo2B64', 'photo3B64', 'timestampMs', 'createdAt']);
+
+        allow delete: if isValidPhoneId(phoneId) && isValidId(alertId) && isSignedIn() && (
+          isAdmin() ||
+          (exists(/databases/$(database)/documents/peer_beacons/$(phoneId)) &&
+           get(/databases/$(database)/documents/peer_beacons/$(phoneId)).data.ownerUid == request.auth.uid)
+        );
+      }
+    }
+  }
+}
